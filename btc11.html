@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>加密货币实时行情</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #000;
+      color: #fff;
+      font-family: "Segoe UI", Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .coin {
+      text-align: center;
+      margin: 0px 0;
+    }
+
+    .name {
+      font-size: 30px;
+      font-weight: bold;
+
+height: 30px;
+    }
+
+    .price {
+      font-size: 120px;
+      font-weight: bold;
+
+            color: #ffffff;
+            transition: all 0.5s ease;
+margin-top: -30px;
+
+height: 130px;
+    }
+
+    .change {
+      font-size: 30px;
+      font-weight: bold;
+height: 50px;
+    }
+
+    @media (max-width: 768px) {
+      .name { font-size: 28px; }
+      .price { font-size: 80px; }
+      .change { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="prices"></div>
+
+  <script>
+    const coins = ["bitcoin", "ethereum", "binancecoin", "solana"];
+// const coins = ["bitcoin", "ethereum", "binancecoin", "solana", "usd-coin"];
+    const coinNames = {
+      bitcoin: "BTC",
+      ethereum: "ETH",
+      binancecoin: "BNB",
+      solana: "SOL",
+   //   "usd-coin": "USDC"
+    };
+
+    async function fetchPrices() {
+      try {
+        const url = `https://api.coingecko.com/api/v3/simple/price?ids=${coins.join(',')}&vs_currencies=usd&include_24hr_change=true`;
+        const response = await fetch(url);
+        const data = await response.json();
+        const container = document.getElementById("prices");
+        container.innerHTML = "";
+
+        coins.forEach(id => {
+          const coin = data[id];
+          if (!coin) return;
+
+          const price = coin.usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const change = coin.usd_24h_change.toFixed(2);
+          const color = change >= 0 ? "#ff3b3b" : "#00ff6a";
+
+          const div = document.createElement("div");
+          div.className = "coin";
+          div.innerHTML = `
+            <div class="name">${coinNames[id]}</div>
+            <div class="price" style="color:${color}">${price}</div>
+            <div class="change" style="color:${color}">${change}%</div>
+          `;
+          container.appendChild(div);
+        });
+      } catch (err) {
+        console.error("数据获取失败:", err);
+      }
+    }
+
+    fetchPrices();
+    setInterval(() => location.reload(), 30000); // 每3分钟刷新
+  </script>
+</body>
+</html>

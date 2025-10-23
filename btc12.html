@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>BTC / ETH / BNB 实时价格</title>
+<style>
+  html,body{height:100%;margin:0;background:#000;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;}
+  .wrap{display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;gap:24px;padding:20px;box-sizing:border-box;}
+  .coin{width:100%;text-align:center;}
+  .symbol{font-size:20px;opacity:0.8;letter-spacing:2px;}
+  .price{font-size:120px;font-weight:700;line-height:1;margin:6px 0;word-break:break-word;}
+  .change{font-size:30px;margin-top:4px;}
+  #update-time{position:fixed;bottom:10px;width:100%;text-align:center;font-size:80px;color: #FEE300;}
+  @media (max-width:420px){
+    .price{font-size:96px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="btc" class="coin">
+    <div class="symbol">BTC · Bitcoin</div>
+    <div class="price" id="btc-price" style="font-size: 140px; font-weight: bold !important; color: #FD455B; ">--</div>
+    <div class="change" id="btc-change">--</div>
+  </div>
+
+  <div id="eth" class="coin">
+    <div class="symbol">ETH · Ethereum</div>
+    <div class="price" id="eth-price">--</div>
+    <div class="change" id="eth-change">--</div>
+  </div>
+
+  <div id="bnb" class="coin">
+    <div class="symbol">BNB · Binance Coin</div>
+    <div class="price" id="bnb-price">--</div>
+    <div class="change" id="bnb-change">--</div>
+  </div>
+</div>
+
+<div id="update-time">最后更新：--</div>
+
+<script>
+const api = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin&vs_currencies=usd&include_24hr_change=true";
+
+function formatPrice(n){
+  if(n >= 1000) return n.toLocaleString(undefined, {maximumFractionDigits: 2});
+  if(n >= 1) return n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  return n.toPrecision(6);
+}
+
+function formatChange(n){
+  const sign = n > 0 ? "+" : "";
+  return sign + n.toFixed(2) + "%";
+}
+
+function setColor(el, change){
+  if(change > 0) el.style.color = "#00c853"; // green
+  else if(change < 0) el.style.color = "#ff1744"; // red
+  else el.style.color = "#ffffff";
+}
+
+function updateTime(){
+  const now = new Date();
+  const local = now.toLocaleString("zh-CN", {hour12:false, timeZone:"Asia/Shanghai"});
+  document.getElementById("update-time").textContent =  local ;
+}
+
+async function update(){
+  try{
+    const res = await fetch(api, {cache: "no-store"});
+    if(!res.ok) throw new Error("网络错误 " + res.status);
+    const data = await res.json();
+    const coins = [
+      {id: "bitcoin", price: "btc-price", change: "btc-change"},
+      {id: "ethereum", price: "eth-price", change: "eth-change"},
+      {id: "binancecoin", price: "bnb-price", change: "bnb-change"}
+    ];
+
+    for(const c of coins){
+      const price = data[c.id].usd;
+      const change = data[c.id].usd_24h_change;
+      document.getElementById(c.price).textContent = "$" + formatPrice(price);
+      const chEl = document.getElementById(c.change);
+      chEl.textContent = formatChange(change);
+      setColor(chEl, change);
+    }
+
+    updateTime();
+
+  }catch(err){
+    console.error(err);
+    document.getElementById("update-time").textContent = "更新失败：" + err.message;
+  }
+}
+
+update();
+setInterval(update, 60000); // 每3分钟更新一次
+</script>
+</body>
+</html>
